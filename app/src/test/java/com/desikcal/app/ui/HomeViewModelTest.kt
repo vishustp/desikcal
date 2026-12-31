@@ -247,15 +247,14 @@ class HomeViewModelTest {
         )
 
         viewModel.uiState.test {
-            awaitItem()
             advanceUntilIdle()
-            val todayState = awaitItem()
+            val todayState = expectMostRecentItem()
             assertTrue(todayState.isToday)
             assertEquals(0, todayState.totals.calories)
 
             viewModel.selectPreviousDay()
             advanceUntilIdle()
-            val yesterdayState = awaitItem()
+            val yesterdayState = expectMostRecentItem()
             assertEquals(yesterdayKey, yesterdayState.dateKey)
             assertFalse(yesterdayState.isToday)
             assertEquals(250, yesterdayState.totals.calories)

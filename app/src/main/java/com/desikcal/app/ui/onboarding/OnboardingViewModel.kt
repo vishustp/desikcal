@@ -135,10 +135,39 @@ class OnboardingViewModel @Inject constructor(
             return
         }
 
-        _uiState.update {
-            it.copy(
-                errorMessage = null,
-                statusMessage = "Email sign-in requires Firebase Email/Password auth in AuthDataSource. Use Google Sign-In or Continue as Guest for now."
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, statusMessage = null) }
+            val result = if (state.isSignUpMode) {
+                authDataSource.signUpWithEmail(state.email, state.password)
+            } else {
+                authDataSource.signInWithEmail(state.email, state.password)
+            }
+            result.fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSignedIn = true,
+                            statusMessage = if (state.isSignUpMode) {
+                                "Account created and signed in."
+                            } else {
+                                "Signed in with email."
+                            }
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.message ?: if (state.isSignUpMode) {
+                                "Email sign-up failed."
+                            } else {
+                                "Email sign-in failed."
+                            }
+                        )
+                    }
+                }
             )
         }
     }
