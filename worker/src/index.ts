@@ -306,6 +306,7 @@ export async function handleWorkerRequest(
         secondErr instanceof Error
           ? secondErr.message.slice(0, 300)
           : String(firstErr).slice(0, 300);
+      console.error("analyzeMealPhoto Gemini failure:", detail);
       return jsonResponse(
         {
           error: "Could not analyze photo right now. Please retry or log manually.",

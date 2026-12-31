@@ -99,9 +99,18 @@ class AnalyzeMealApi @Inject constructor(
                         "Daily AI scan limit reached. Try again tomorrow or log manually."
                     )
                 )
-                else -> Result.failure(
-                    AppError.ServerError("Could not analyze photo right now ($code). Please retry.")
-                )
+                else -> {
+                    val detail = runCatching {
+                        val errJson = JSONObject(responseText)
+                        errJson.optString("detail").ifBlank { errJson.optString("error") }
+                    }.getOrNull().orEmpty()
+                    val msg = if (detail.isNotBlank()) {
+                        "Analyzer error ($code): $detail"
+                    } else {
+                        "Could not analyze photo right now ($code). Please retry."
+                    }
+                    Result.failure(AppError.ServerError(msg))
+                }
             }
         } catch (e: CancellationException) {
             throw e
