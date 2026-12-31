@@ -135,7 +135,7 @@ class AnalyzeMealApi @Inject constructor(
                 .await()
 
             @Suppress("UNCHECKED_CAST")
-            val data = response.data as? Map<String, Any?>
+            val data = response.getData() as? Map<String, Any?>
                 ?: return Result.failure(
                     AppError.ServerError("Invalid response from meal analyzer.")
                 )
