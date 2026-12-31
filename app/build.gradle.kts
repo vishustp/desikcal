@@ -26,7 +26,7 @@ android {
         buildConfigField(
             "String",
             "WORKER_BASE_URL",
-            "\"https://desikcal-worker.your-subdomain.workers.dev\""
+            "\"https://desikcal-worker.simplenote.workers.dev\""
         )
     }
 
