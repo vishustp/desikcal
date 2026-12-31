@@ -1,0 +1,24 @@
+# VCS & scratch
+.superpowers/
+node_modules/
+functions/node_modules/
+functions/lib/
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Firebase / secrets
+.env
+.env.*
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+app/google-services.json
