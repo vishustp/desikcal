@@ -5,7 +5,7 @@ compatibility_date = "2025-04-01"
 [vars]
 # Replace with your Firebase project ID (free Spark plan)
 FIREBASE_PROJECT_ID = "calorie-cad64"
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-flash-latest"
 DAILY_SCAN_LIMIT = "20"
 
 # Secret (set with: npx wrangler secret put GEMINI_API_KEY)

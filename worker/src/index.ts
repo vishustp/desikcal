@@ -29,7 +29,7 @@ export interface AnalyzeWorkerRequest {
   dietaryPref: DietaryType;
 }
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-flash-latest";
 const DEFAULT_QUOTA_LIMIT = 20;
 const EMPTY_MACROS = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
 
@@ -292,7 +292,7 @@ export async function handleWorkerRequest(
       body.mealSlot,
       body.dietaryPref
     );
-  } catch {
+  } catch (firstErr) {
     try {
       rawDishes = await detect(
         env,
@@ -301,11 +301,16 @@ export async function handleWorkerRequest(
         body.mealSlot,
         body.dietaryPref
       );
-    } catch {
+    } catch (secondErr) {
+      const detail =
+        secondErr instanceof Error
+          ? secondErr.message.slice(0, 300)
+          : String(firstErr).slice(0, 300);
       return jsonResponse(
         {
           error: "Could not analyze photo right now. Please retry or log manually.",
           code: "internal",
+          detail,
         },
         502
       );
