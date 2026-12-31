@@ -119,7 +119,7 @@ class MealRepository @Inject constructor(
             val local = mealDao.getMealById(remoteMeal.mealId)?.toDomain()
             val shouldSkip = when {
                 local == null -> false
-                local.syncStatus == SyncStatus.DELETED -> local.updatedAt >= remoteMeal.updatedAt
+                local.syncStatus == SyncStatus.DELETED -> true
                 local.syncStatus == SyncStatus.PENDING -> local.updatedAt >= remoteMeal.updatedAt
                 else -> local.updatedAt >= remoteMeal.updatedAt
             }

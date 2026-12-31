@@ -186,4 +186,18 @@ class MealRepositoryTest {
         assertTrue(result.isSuccess)
         coVerify(exactly = 0) { mealDao.upsertMealWithItems(any(), any()) }
     }
+
+    @Test
+    fun `reconcileRecent never resurrects local DELETED tombstone even when remote is newer`() = runTest {
+        val newerRemoteMeal = sampleMeal(mealId = "meal-tomb-skew", syncStatus = SyncStatus.SYNCED, updatedAt = 5000L)
+        val localTombstone = sampleMealWithItems(mealId = "meal-tomb-skew", syncStatus = SyncStatus.DELETED, updatedAt = 2000L)
+
+        coEvery { remoteDataSource.fetchMealsSince(testUid, any()) } returns listOf(newerRemoteMeal)
+        coEvery { mealDao.getMealById("meal-tomb-skew") } returns localTombstone
+
+        val result = repository.reconcileRecent(testUid, daysBack = 30)
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 0) { mealDao.upsertMealWithItems(any(), any()) }
+    }
 }
