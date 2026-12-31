@@ -23,6 +23,11 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField(
+            "String",
+            "WORKER_BASE_URL",
+            "\"https://desikcal-worker.your-subdomain.workers.dev\""
+        )
     }
 
     buildTypes {

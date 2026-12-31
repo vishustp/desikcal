@@ -86,7 +86,7 @@ class ScanViewModelTest {
     @Test
     fun `offline error transitions UI state to OFFLINE with manual search option`() = runTest {
         coEvery {
-            photoStorageDataSource.uploadMealPhoto(testUid, any(), sampleBytes)
+            analyzeMealApi.analyzeViaWorker(any(), sampleBytes, any(), any(), any())
         } returns Result.failure(AppError.Offline)
 
         val viewModel = createViewModel()
@@ -104,10 +104,7 @@ class ScanViewModelTest {
     @Test
     fun `quota exceeded error transitions UI state to QUOTA_EXCEEDED`() = runTest {
         coEvery {
-            photoStorageDataSource.uploadMealPhoto(testUid, any(), sampleBytes)
-        } returns Result.success("users/$testUid/meals/m1.jpg")
-        coEvery {
-            analyzeMealApi.analyze(any(), any(), any(), any())
+            analyzeMealApi.analyzeViaWorker(any(), sampleBytes, any(), any(), any())
         } returns Result.failure(AppError.QuotaExceeded())
 
         val viewModel = createViewModel()
@@ -124,10 +121,7 @@ class ScanViewModelTest {
     @Test
     fun `isNonFood response transitions to NON_FOOD state and never populates draft`() = runTest {
         coEvery {
-            photoStorageDataSource.uploadMealPhoto(testUid, any(), sampleBytes)
-        } returns Result.success("users/$testUid/meals/m1.jpg")
-        coEvery {
-            analyzeMealApi.analyze(any(), any(), any(), any())
+            analyzeMealApi.analyzeViaWorker(any(), sampleBytes, any(), any(), any())
         } returns Result.success(
             AnalyzeMealResult(
                 mealId = "meal-nonfood",
@@ -152,10 +146,7 @@ class ScanViewModelTest {
     @Test
     fun `empty items response transitions to NON_FOOD state and never populates draft`() = runTest {
         coEvery {
-            photoStorageDataSource.uploadMealPhoto(testUid, any(), sampleBytes)
-        } returns Result.success("users/$testUid/meals/m1.jpg")
-        coEvery {
-            analyzeMealApi.analyze(any(), any(), any(), any())
+            analyzeMealApi.analyzeViaWorker(any(), sampleBytes, any(), any(), any())
         } returns Result.success(
             AnalyzeMealResult(
                 mealId = "meal-empty",
@@ -197,10 +188,7 @@ class ScanViewModelTest {
         )
 
         coEvery {
-            photoStorageDataSource.uploadMealPhoto(testUid, any(), sampleBytes)
-        } returns Result.success("users/$testUid/meals/meal-ok.jpg")
-        coEvery {
-            analyzeMealApi.analyze(any(), any(), any(), any())
+            analyzeMealApi.analyzeViaWorker(any(), sampleBytes, any(), any(), any())
         } returns Result.success(
             AnalyzeMealResult(
                 mealId = "meal-ok",
@@ -226,7 +214,7 @@ class ScanViewModelTest {
             assertEquals(MealSlot.DINNER, draft?.mealSlot)
             assertEquals(1, draft?.items?.size)
             assertEquals("/tmp/dinner.jpg", draft?.photoLocalPath)
-            assertEquals("users/$testUid/meals/meal-ok.jpg", draft?.photoStoragePath)
+            assertNull(draft?.photoStoragePath)
 
             cancelAndIgnoreRemainingEvents()
         }

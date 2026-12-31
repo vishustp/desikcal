@@ -1,0 +1,19 @@
+name = "desikcal-worker"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[vars]
+# Replace with your Firebase project ID (free Spark plan)
+FIREBASE_PROJECT_ID = "your-firebase-project-id"
+GEMINI_MODEL = "gemini-2.5-flash"
+DAILY_SCAN_LIMIT = "20"
+
+# Secret (set with: npx wrangler secret put GEMINI_API_KEY)
+# Never put GEMINI_API_KEY inside this file!
+
+# Optional free Cloudflare KV namespace for persistent daily scan quotas across isolates:
+# Run: npx wrangler kv namespace create QUOTA_KV
+# Then uncomment and paste the generated id below:
+# [[kv_namespaces]]
+# binding = "QUOTA_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

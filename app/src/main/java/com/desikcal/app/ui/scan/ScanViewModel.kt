@@ -130,27 +130,15 @@ class ScanViewModel @Inject constructor(
             }
 
             val mealId = UUID.randomUUID().toString()
-            _uiState.value = ScanUiState.Analyzing("Uploading meal photo…")
-
-            val uploadResult = photoStorageDataSource.uploadMealPhoto(
-                uid = uid,
-                mealId = mealId,
-                jpegBytes = jpegBytes
-            )
-            val storagePath = uploadResult.getOrElse { error ->
-                _uiState.value = mapErrorToState(error)
-                return@launch
-            }
-
             _uiState.value = ScanUiState.Analyzing("Identifying Indian dishes…")
 
             val dietaryPref = runCatching {
                 userRepository.observeProfile(uid).firstOrNull()?.dietaryPref
             }.getOrNull() ?: DietaryPref.VEG
 
-            val analyzeResult = analyzeMealApi.analyze(
+            val analyzeResult = analyzeMealApi.analyzeViaWorker(
                 mealId = mealId,
-                storagePath = storagePath,
+                jpegBytes = jpegBytes,
                 mealSlot = mealSlot,
                 dietaryPref = dietaryPref
             )
@@ -170,7 +158,7 @@ class ScanViewModel @Inject constructor(
                     mealSlot = mealSlot,
                     dateKey = LocalDate.now(HomeUiState.IST_ZONE).toString(),
                     photoLocalPath = localPhotoPath,
-                    photoStoragePath = storagePath,
+                    photoStoragePath = null,
                     items = result.items
                 )
                 reviewDraftHolder.setDraft(draft)

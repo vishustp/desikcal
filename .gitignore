@@ -3,6 +3,8 @@
 node_modules/
 functions/node_modules/
 functions/lib/
+worker/node_modules/
+worker/.wrangler/
 
 # Android / Gradle
 .gradle/
