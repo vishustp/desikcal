@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type {
   DetectedDish,
   IndianFoodRecord,
@@ -20,7 +19,7 @@ function roundOneDecimal(value: number): number {
 export function scaleMatchedDish(
   dish: DetectedDish,
   record: IndianFoodRecord,
-  itemId: string = randomUUID()
+  itemId: string = crypto.randomUUID()
 ): MealItemDraft {
   const factor = dish.estimatedGrams / 100;
   const shouldAddOil =
@@ -56,7 +55,7 @@ export function scaleMatchedDish(
 
 export function buildFallbackDraft(
   dish: DetectedDish,
-  itemId: string = randomUUID()
+  itemId: string = crypto.randomUUID()
 ): MealItemDraft {
   return {
     itemId,
