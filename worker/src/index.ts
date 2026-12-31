@@ -30,6 +30,7 @@ export interface AnalyzeWorkerRequest {
 }
 
 const DEFAULT_MODEL = "gemini-flash-latest";
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.0-flash"];
 const DEFAULT_QUOTA_LIMIT = 20;
 const EMPTY_MACROS = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
 
@@ -132,9 +133,10 @@ async function callGeminiRest(
   imageBase64: string,
   mimeType: string,
   mealSlot: MealSlot,
-  dietaryPref: DietaryType
+  dietaryPref: DietaryType,
+  modelOverride?: string
 ): Promise<unknown> {
-  const model = env.GEMINI_MODEL || DEFAULT_MODEL;
+  const model = modelOverride || env.GEMINI_MODEL || DEFAULT_MODEL;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
@@ -204,7 +206,8 @@ export interface WorkerDeps {
     imageBase64: string,
     mimeType: string,
     mealSlot: MealSlot,
-    dietaryPref: DietaryType
+    dietaryPref: DietaryType,
+    modelOverride?: string
   ) => Promise<unknown>;
 }
 
@@ -282,40 +285,46 @@ export async function handleWorkerRequest(
 
   const detect = deps.detectDishes ?? callGeminiRest;
   const mimeType = body.mimeType || "image/jpeg";
+  const primaryModel = env.GEMINI_MODEL || DEFAULT_MODEL;
+  const modelCandidates = deps.detectDishes
+    ? [primaryModel, primaryModel]
+    : [primaryModel, ...FALLBACK_MODELS.filter((m) => m !== primaryModel)];
 
   let rawDishes: unknown;
-  try {
-    rawDishes = await detect(
-      env,
-      body.imageBase64,
-      mimeType,
-      body.mealSlot,
-      body.dietaryPref
-    );
-  } catch (firstErr) {
+  let lastErr: unknown;
+  let succeeded = false;
+  for (const modelCandidate of modelCandidates) {
     try {
       rawDishes = await detect(
         env,
         body.imageBase64,
         mimeType,
         body.mealSlot,
-        body.dietaryPref
+        body.dietaryPref,
+        modelCandidate
       );
-    } catch (secondErr) {
-      const detail =
-        secondErr instanceof Error
-          ? secondErr.message.slice(0, 300)
-          : String(firstErr).slice(0, 300);
-      console.error("analyzeMealPhoto Gemini failure:", detail);
-      return jsonResponse(
-        {
-          error: "Could not analyze photo right now. Please retry or log manually.",
-          code: "internal",
-          detail,
-        },
-        502
-      );
+      succeeded = true;
+      break;
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`analyzeMealPhoto Gemini attempt failed (${modelCandidate}):`, msg.slice(0, 200));
     }
+  }
+
+  if (!succeeded) {
+    const detail =
+      lastErr instanceof Error
+        ? lastErr.message.slice(0, 300)
+        : String(lastErr).slice(0, 300);
+    return jsonResponse(
+      {
+        error: "Could not analyze photo right now. Please retry or log manually.",
+        code: "internal",
+        detail,
+      },
+      502
+    );
   }
 
   let dishes;
