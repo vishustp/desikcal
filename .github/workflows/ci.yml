@@ -1,0 +1,66 @@
+name: DesiKcal CI & Android APK
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  backend-and-worker:
+    name: Backend & Cloudflare Worker Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build & test functions
+        working-directory: functions
+        run: |
+          npm ci
+          npm run build
+          npx vitest run
+
+      - name: Typecheck & test Cloudflare Worker
+        working-directory: worker
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+  android-build:
+    name: Android Unit Tests & Debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Restore google-services.json from secret (optional)
+        if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Run unit tests & build Debug APK
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: desikcal-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
