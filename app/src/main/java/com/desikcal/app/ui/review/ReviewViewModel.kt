@@ -141,6 +141,10 @@ class ReviewViewModel @Inject constructor(
         applyItems(updatedItems)
     }
 
+    fun discardDraft() {
+        reviewDraftHolder.clear()
+    }
+
     fun saveMeal() {
         val state = _uiState.value
         if (state.items.isEmpty() || state.isSaving) return

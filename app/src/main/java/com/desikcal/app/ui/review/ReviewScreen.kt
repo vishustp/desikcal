@@ -1,5 +1,6 @@
 package com.desikcal.app.ui.review
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +75,13 @@ fun ReviewScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val handleBack = {
+        viewModel.discardDraft()
+        onBackClick()
+    }
+
+    BackHandler(onBack = handleBack)
+
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -95,7 +103,7 @@ fun ReviewScreen(
             TopAppBar(
                 title = { Text(text = "Review ${uiState.mealSlot.label}") },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = handleBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"

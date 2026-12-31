@@ -180,7 +180,7 @@ fun ScanScreen(
             }
 
             // Bottom capture controls when idle and camera is ready
-            if (uiState is ScanUiState.Idle) {
+            if (uiState is ScanUiState.Idle && hasCameraPermission) {
                 Surface(
                     color = Color.Black.copy(alpha = 0.55f),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
