@@ -2,6 +2,8 @@ package com.desikcal.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.desikcal.app.core.update.AppUpdateChecker
+import com.desikcal.app.core.update.AppUpdateInfo
 import com.desikcal.app.core.util.AppError
 import com.desikcal.app.data.remote.AuthDataSource
 import com.desikcal.app.data.repository.UserRepository
@@ -26,14 +28,17 @@ data class SettingsUiState(
     val showDeleteDialog: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null,
-    val signedOut: Boolean = false
+    val signedOut: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
+    val availableUpdate: AppUpdateInfo? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val authDataSource: AuthDataSource,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -136,6 +141,49 @@ class SettingsViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isCheckingUpdate = true,
+                    errorMessage = null,
+                    statusMessage = null
+                )
+            }
+            appUpdateChecker.checkForUpdate().fold(
+                onSuccess = { update ->
+                    if (update != null) {
+                        _uiState.update {
+                            it.copy(
+                                isCheckingUpdate = false,
+                                availableUpdate = update
+                            )
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isCheckingUpdate = false,
+                                statusMessage = "You're already on the latest version."
+                            )
+                        }
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            errorMessage = err.message ?: "Could not check for updates."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(availableUpdate = null) }
     }
 
     fun clearMessages() {

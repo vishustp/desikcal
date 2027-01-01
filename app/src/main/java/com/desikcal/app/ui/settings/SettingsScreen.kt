@@ -31,10 +31,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.desikcal.app.BuildConfig
 import com.desikcal.app.domain.model.DietaryPref
 import com.desikcal.app.ui.onboarding.ESTIMATION_DISCLAIMER
 
@@ -54,6 +56,8 @@ fun SettingsScreen(
     SettingsContent(
         state = state,
         onDietaryPrefSelected = viewModel::updateDietaryPref,
+        onCheckForUpdates = viewModel::checkForUpdates,
+        onDismissUpdateDialog = viewModel::dismissUpdateDialog,
         onSignOutClick = viewModel::signOut,
         onRequestDeleteAccount = viewModel::requestDeleteAccount,
         onDismissDeleteDialog = viewModel::dismissDeleteDialog,
@@ -66,11 +70,38 @@ fun SettingsScreen(
 private fun SettingsContent(
     state: SettingsUiState,
     onDietaryPrefSelected: (DietaryPref) -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDismissUpdateDialog: () -> Unit,
     onSignOutClick: () -> Unit,
     onRequestDeleteAccount: () -> Unit,
     onDismissDeleteDialog: () -> Unit,
     onConfirmDeleteAccount: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
+
+    val pendingUpdate = state.availableUpdate
+    if (pendingUpdate != null) {
+        AlertDialog(
+            onDismissRequest = onDismissUpdateDialog,
+            title = { Text(text = "Update Available (v${pendingUpdate.latestVersion})") },
+            text = { Text(text = pendingUpdate.releaseNotes) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDismissUpdateDialog()
+                        uriHandler.openUri(pendingUpdate.downloadUrl)
+                    }
+                ) {
+                    Text(text = "Download APK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissUpdateDialog) {
+                    Text(text = "Later")
+                }
+            }
+        )
+    }
     if (state.showDeleteDialog) {
         AlertDialog(
             onDismissRequest = onDismissDeleteDialog,
@@ -247,6 +278,38 @@ private fun SettingsContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            // App Updates (direct from GitHub Releases)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "App Updates",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Installed version: v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = onCheckForUpdates,
+                        enabled = !state.isCheckingUpdate && !state.isDeleting,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.isCheckingUpdate) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.height(18.dp).width(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(text = "Check for Updates")
+                    }
                 }
             }
 
